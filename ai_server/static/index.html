@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Parking AI - Dashboard Giám Sát</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.5rem; display: flex; align-items: center; gap: 10px; }
+    .badges { display: flex; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+      background: var(--card); border: 1px solid var(--border); display: flex; align-items: center; gap: 6px;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.off { background: var(--red); }
+    .dot.warn { background: var(--amber); }
+
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .stat-label { color: var(--muted); font-size: 0.85rem; margin-bottom: 6px; }
+    .stat-value { font-size: 1.7rem; font-weight: 700; }
+
+    .grid-main {
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; margin-bottom: 20px;
+    }
+    @media (max-width: 960px) { .grid-main { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    }
+    .panel h2 { font-size: 1.05rem; margin-bottom: 14px; color: var(--blue); display: flex; justify-content: space-between; align-items: center; }
+
+    .camera-box {
+      width: 100%; aspect-ratio: 16/9; background: #020617; border-radius: 10px;
+      overflow: hidden; border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .camera-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input[type="text"] {
+      flex: 1; min-width: 180px; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.9rem;
+    }
+    button {
+      padding: 9px 14px; border: none; border-radius: 8px; font-weight: 600;
+      cursor: pointer; font-size: 0.9rem; transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.88; }
+    .btn-primary { background: var(--blue); color: #0f172a; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-muted { background: #334155; color: var(--text); }
+
+    .slots-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;
+    }
+    .slot-box {
+      border-radius: 12px; padding: 20px 14px; text-align: center; cursor: pointer;
+      border: 2px solid transparent; transition: transform 0.12s;
+    }
+    .slot-box:hover { transform: translateY(-2px); }
+    .slot-empty { background: rgba(34, 197, 94, 0.12); border-color: var(--green); }
+    .slot-occupied { background: rgba(239, 68, 68, 0.14); border-color: var(--red); }
+    .slot-name { font-size: 1.35rem; font-weight: 800; margin-bottom: 4px; }
+    .slot-state { font-size: 0.88rem; font-weight: 600; }
+
+    .event-box {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+      margin-bottom: 14px;
+    }
+    .plate-display {
+      font-size: 1.6rem; font-weight: 800; letter-spacing: 2px;
+      color: var(--amber); margin: 4px 0;
+    }
+    .meta { font-size: 0.84rem; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .tag {
+      padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 700;
+    }
+    .tag-in { background: rgba(56, 189, 248, 0.2); color: var(--blue); }
+    .tag-out { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚗 Smart Parking AI Dashboard</h1>
+    <div class="badges">
+      <div class="badge"><span id="dot-esp" class="dot off"></span> ESP32: <span id="txt-esp">Offline</span></div>
+      <div class="badge"><span id="dot-cam" class="dot off"></span> Camera: <span id="txt-cam">Đang kết nối</span></div>
+      <div class="badge"><span id="dot-ai" class="dot warn"></span> AI Model: <span id="txt-ai">Đang tải...</span></div>
+      <div class="badge">Barrier: <strong id="txt-gate" style="margin-left:4px;">ĐÓNG</strong></div>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat-card">
+      <div class="stat-label">Chỗ còn trống</div>
+      <div class="stat-value" style="color: var(--green);" id="stat-empty">4 / 4</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Xe đang trong bãi</div>
+      <div class="stat-value" style="color: var(--blue);" id="stat-active">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Tổng doanh thu</div>
+      <div class="stat-value" style="color: var(--amber);" id="stat-rev">0 đ</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Độ trễ AI gần nhất</div>
+      <div class="stat-value" id="stat-ms">0 ms</div>
+    </div>
+  </section>
+
+  <section class="grid-main">
+    <!-- Cột trái: Camera điện thoại + điều khiển AI -->
+    <div class="panel">
+      <h2>
+        <span>📷 Camera AI Cổng (Điện thoại / Webcam)</span>
+        <button class="btn-primary" onclick="scanNow()">🔍 Quét biển số AI ngay</button>
+      </h2>
+      <div class="camera-box">
+        <img src="/video_feed" alt="Live Camera Feed" />
+      </div>
+      <div class="row" style="margin-bottom: 10px;">
+        <input type="text" id="cam-url" placeholder="URL IP Webcam (VD: http://192.168.1.50:8080/video hoặc 0)" />
+        <button class="btn-muted" onclick="updateCamera()">Đổi Camera</button>
+      </div>
+      <div class="row">
+        <input type="text" id="manual-plate" placeholder="Nhập biển số test nhanh (VD: 51F-123.45)" />
+        <button class="btn-green" onclick="scanManualPlate()">Test Check-in / Out</button>
+      </div>
+    </div>
+
+    <!-- Cột phải: Bản đồ 4 ô đỗ + kết quả AI + điều khiển Barrier -->
+    <div class="panel">
+      <h2>
+        <span>🅿️ Sơ đồ bãi đỗ xe thời gian thực</span>
+        <span style="font-size: 0.78rem; color: var(--muted); font-weight: 400;">(Click ô để mô phỏng)</span>
+      </h2>
+      <div class="slots-grid" id="slots-grid"></div>
+
+      <div class="event-box">
+        <div class="meta">KẾT QUẢ NHẬN DIỆN GẦN NHẤT (<span id="ev-time">--:--:--</span>)</div>
+        <div class="plate-display" id="ev-plate">---</div>
+        <div class="meta" id="ev-detail">Hệ thống sẵn sàng nhận diện biển số...</div>
+      </div>
+
+      <div class="row">
+        <button class="btn-green" style="flex:1;" onclick="manualGate('OPEN')">🔓 Mở cổng thủ công</button>
+        <button class="btn-red" style="flex:1;" onclick="manualGate('CLOSE')">🔒 Đóng cổng thủ công</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bảng lịch sử xe vào/ra -->
+  <section class="panel">
+    <h2>📋 Lịch sử xe Vào / Ra (SQLite Database)</h2>
+    <div style="overflow-x: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Biển số xe</th>
+            <th>Ô gợi ý</th>
+            <th>Giờ vào</th>
+            <th>Giờ ra</th>
+            <th>Thời gian (phút)</th>
+            <th>Phí gửi xe</th>
+            <th>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody id="logs-body">
+          <tr><td colspan="8" style="color: var(--muted); text-align:center;">Chưa có lượt xe nào</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+
+        // Trạng thái thiết bị
+        document.getElementById('dot-esp').className = 'dot ' + (data.esp32_online ? 'on' : 'off');
+        document.getElementById('txt-esp').textContent = data.esp32_online ? 'Online' : 'Offline';
+
+        document.getElementById('dot-cam').className = 'dot ' + (data.camera_connected ? 'on' : 'off');
+        document.getElementById('txt-cam').textContent = data.camera_connected ? 'Đã kết nối' : 'Chưa kết nối';
+
+        document.getElementById('dot-ai').className = 'dot ' + (data.ai_ready ? 'on' : 'warn');
+        document.getElementById('txt-ai').textContent = data.ai_ready ? 'Sẵn sàng' : 'Đang tải...';
+
+        const gateEl = document.getElementById('txt-gate');
+        gateEl.textContent = data.gate_open ? (data.safe_blocked ? 'MỞ (CÓ XE DƯỚI CỔNG)' : 'ĐANG MỞ') : 'ĐÓNG';
+        gateEl.style.color = data.gate_open ? 'var(--green)' : 'var(--muted)';
+
+        // Thống kê
+        document.getElementById('stat-empty').textContent = `${data.empty_count} / ${data.total_slots}`;
+        document.getElementById('stat-active').textContent = data.active_vehicles.length;
+        document.getElementById('stat-rev').textContent = data.total_revenue.toLocaleString('vi-VN') + ' đ';
+        document.getElementById('stat-ms').textContent = (data.last_event.inference_ms || 0) + ' ms';
+
+        // Ô đỗ xe
+        const grid = document.getElementById('slots-grid');
+        grid.innerHTML = data.slots.map(s => `
+          <div class="slot-box ${s.occupied ? 'slot-occupied' : 'slot-empty'}" onclick="toggleSlot(${s.id})">
+            <div class="slot-name">Ô ${s.name}</div>
+            <div class="slot-state" style="color: ${s.occupied ? 'var(--red)' : 'var(--green)'};">
+              ${s.occupied ? '🔴 CÓ XE' : '🟢 CÒN TRỐNG'}
+            </div>
+          </div>
+        `).join('');
+
+        // Sự kiện gần nhất
+        const ev = data.last_event;
+        document.getElementById('ev-time').textContent = ev.timestamp || '--:--:--';
+        document.getElementById('ev-plate').textContent = ev.plate || '---';
+        document.getElementById('ev-detail').textContent =
+          `[${ev.action}] ${ev.lcd_message || ''} | Độ tin cậy: ${Math.round((ev.confidence || 0) * 100)}%`;
+
+        // Lịch sử
+        const tbody = document.getElementById('logs-body');
+        if (!data.logs.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="color: var(--muted); text-align:center;">Chưa có lượt xe nào</td></tr>';
+        } else {
+          tbody.innerHTML = data.logs.map(l => `
+            <tr>
+              <td>${l.id}</td>
+              <td><strong>${l.plate}</strong></td>
+              <td>${l.assigned_slot || '-'}</td>
+              <td>${l.entry_time}</td>
+              <td>${l.exit_time || '-'}</td>
+              <td>${l.duration_minutes || '-'}</td>
+              <td>${l.fee_vnd ? l.fee_vnd.toLocaleString('vi-VN') + ' đ' : '-'}</td>
+              <td><span class="tag ${l.status === 'IN' ? 'tag-in' : 'tag-out'}">${l.status === 'IN' ? 'ĐANG ĐỖ' : 'ĐÃ RA'}</span></td>
+            </tr>
+          `).join('');
+        }
+      } catch (err) {
+        console.error('Sync error:', err);
+      }
+    }
+
+    async function scanNow() {
+      await fetch('/api/gate/scan_now', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      fetchStatus();
+    }
+
+    async function scanManualPlate() {
+      const val = document.getElementById('manual-plate').value.trim();
+      if (!val) return alert('Vui lòng nhập biển số để test!');
+      await fetch('/api/gate/scan_now', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ manual_plate: val })
+      });
+      document.getElementById('manual-plate').value = '';
+      fetchStatus();
+    }
+
+    async function manualGate(cmd) {
+      await fetch('/api/gate/manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: cmd, message: cmd === 'OPEN' ? 'MO TU WEB' : 'DONG TU WEB' })
+      });
+      fetchStatus();
+    }
+
+    async function toggleSlot(id) {
+      await fetch(`/api/simulate/slot/${id}`, { method: 'POST' });
+      fetchStatus();
+    }
+
+    async function updateCamera() {
+      const src = document.getElementById('cam-url').value.trim();
+      if (!src) return alert('Nhập URL IP Webcam hoặc 0 cho webcam laptop!');
+      await fetch('/api/camera/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: src })
+      });
+      alert('Đã đổi nguồn Camera! Chờ 1–2 giây để hình ảnh tải lại.');
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, 1000);
+  </script>
+</body>
+</html>

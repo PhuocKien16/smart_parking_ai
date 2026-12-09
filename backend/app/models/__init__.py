@@ -1,0 +1,31 @@
+from app.models.entities import (
+    ActivityLog,
+    DeviceState,
+    GateEvent,
+    ParkingSession,
+    ParkingSlot,
+    Payment,
+    PricingRule,
+    RecognitionLog,
+    Role,
+    User,
+    Vehicle,
+    now,
+    uid,
+)
+
+__all__ = [
+    'ActivityLog',
+    'DeviceState',
+    'GateEvent',
+    'ParkingSession',
+    'ParkingSlot',
+    'Payment',
+    'PricingRule',
+    'RecognitionLog',
+    'Role',
+    'User',
+    'Vehicle',
+    'now',
+    'uid',
+]

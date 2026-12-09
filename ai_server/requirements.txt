@@ -1,0 +1,7 @@
+fastapi==0.115.6
+uvicorn==0.34.0
+opencv-python==4.10.0.84
+ultralytics==8.3.55
+easyocr==1.7.2
+numpy>=1.24.0,<2.0.0
+pydantic==2.10.4

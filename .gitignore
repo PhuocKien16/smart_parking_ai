@@ -1,0 +1,83 @@
+# ==========================================================
+# Smart Parking AI — Strict Source-Code-Only .gitignore
+# ==========================================================
+
+# Documentation, Reports & AI Prompts (kept local only)
+*.md
+*.doc
+*.docx
+*.pdf
+*.ppt
+*.pptx
+frontend/prompt/
+
+# Environment & Secrets (allow only safe .env.example templates)
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+*.pem
+*.key
+
+# Obsolete Phase 1 duplicate nested backend (canonical backend is /backend/)
+frontend/backend/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node.js & Frontend Build / Test Outputs
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+playwright-report/
+test-results/
+
+# PostgreSQL Portable Binaries & Local Runtime Data
+.tools/
+.runtime/
+frontend/.tools/
+frontend/.runtime/
+backend/.runtime/
+
+# Database Backups, Dumps & Runtime SQLite Files
+backups/
+*.backup
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+
+# AI Model Weights, Caches & Captured Plate Images
+ai_server/captures/
+*.pt
+*.pth
+*.onnx
+*.safetensors
+.cache/
+
+# Logs & Temporary Files
+*.log
+*.tmp
+*.temp
+
+# Archives
+*.zip
+*.rar
+*.7z
+
+# Local IDE & OS Files
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store

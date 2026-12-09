@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test'
+
+test('real API admin: login, routes, entry/exit, payment, disconnect and logout', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/login')
+  await expect(page.getByText('Đăng nhập nhanh tài khoản Demo')).toHaveCount(0)
+  await page.locator('input[type=email]').fill(process.env.E2E_ADMIN_EMAIL ?? 'admin@smartparking.vn')
+  await page.locator('input[type=password]').fill(process.env.E2E_ADMIN_PASSWORD ?? '')
+  await page.getByRole('button', { name: 'Đăng nhập hệ thống', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Tổng quan bãi đỗ xe' })).toBeVisible()
+  await expect(page.getByText('Chưa có hoạt động phù hợp.')).toBeVisible()
+  for (const path of ['/slots', '/vehicles', '/sessions', '/history', '/alpr', '/ai-logs', '/payments', '/analytics', '/users', '/settings']) {
+    await page.goto(path)
+    await expect(page.locator('main h1')).toBeVisible()
+  }
+
+  await page.goto('/live-monitoring')
+  await page.getByPlaceholder('Nhập biển số tùy chọn', { exact: false }).fill('51A-123.45')
+  await page.getByRole('button', { name: 'Mô phỏng xe vào', exact: true }).click()
+  await expect(page.getByRole('button', { name: '1. Xác nhận IR-G2 thông thoáng', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '1. Xác nhận IR-G2 thông thoáng', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Bật lại vật cản IR-G2', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '2. Đóng cổng & Chốt phiên', exact: true }).click()
+  await expect(page.getByRole('button', { name: '2. Đóng cổng & Chốt phiên', exact: true })).toHaveCount(0)
+  await page.goto('/sessions')
+  await expect(page.locator('main').getByText('51A-123.45', { exact: true })).toBeVisible()
+
+  await page.goto('/live-monitoring')
+  await page.getByPlaceholder('Nhập biển số tùy chọn', { exact: false }).fill('51A-123.45')
+  await page.getByRole('button', { name: 'Mô phỏng xe ra', exact: true }).click()
+  await page.getByRole('button', { name: '1. Xác nhận IR-G2 thông thoáng', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Bật lại vật cản IR-G2', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '2. Đóng cổng & Chốt phiên', exact: true }).click()
+  await expect(page.getByRole('button', { name: '2. Đóng cổng & Chốt phiên', exact: true })).toHaveCount(0)
+  await page.goto('/payments')
+  await expect(page.locator('main').getByText('51A-123.45', { exact: true })).toBeVisible()
+
+  await page.route('**/api/v1/state', (route) => route.abort('failed'))
+  await expect(page.getByRole('alert')).toContainText('Không thể kết nối Backend', { timeout: 12000 })
+  await expect(page.getByRole('alert')).toContainText('lần đồng bộ gần nhất')
+  await page.unroute('**/api/v1/state')
+  await page.getByRole('button', { name: 'Thử lại', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).first().click()
+  await expect(page).toHaveURL(/\/login$/)
+  await page.goto('/sessions')
+  await expect(page).toHaveURL(/\/login$/)
+  expect(errors).toEqual([])
+})
